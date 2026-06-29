@@ -58,6 +58,8 @@ app.use("/api/contact", contactRoutes);
 app.use("/api/github", githubRoutes);
 app.use("/api/analytics", analyticsRoutes);
 
+app.options("*", cors());
+
 // --- 404 fallback -------------------------------------------------------
 
 app.use((req: Request, res: Response) => {
