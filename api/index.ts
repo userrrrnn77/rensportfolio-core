@@ -13,7 +13,13 @@ const handler = serverless(app);
  * only the very first (cold-start) invocation actually opens a new
  * MongoDB connection; everything after reuses it.
  */
+
 export default async function (req: VercelRequest, res: VercelResponse) {
-  await connectDB();
-  return handler(req as never, res as never);
+  try {
+    await connectDB();
+    return handler(req as never, res as never);
+  } catch (err) {
+    console.error("STARTUP ERROR:", err); // ← akan muncul di Vercel function logs
+    res.status(500).json({ error: (err as Error).message });
+  }
 }
