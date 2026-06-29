@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
+import { Resend } from "resend";
 import { env } from "../../config/env.js";
 import { logger } from "../../utils/logger.js";
 import { HttpError } from "../../utils/http-error.js";
@@ -11,7 +12,7 @@ import type {
   ContactMessageListQuery,
 } from "../../types/contact.types.js";
 
-const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
+const resend = new Resend(env.RESEND_API_KEY);
 
 type ContactRequestBody = {
   name: string;
@@ -37,20 +38,6 @@ function serialize(doc: ContactMessageDocument): SerializedContactMessage {
   };
 }
 
-/**
- * Relays the contact form to Web3Forms so its access key never lives in
- * frontend code, AND persists every submission to MongoDB.
- *
- * Why persist: Web3Forms is a one-way relay (form -> email). It has no
- * API to read past submissions back, so the admin dashboard can't pull
- * "messages from Web3Forms" directly — instead it reads from our own
- * ContactMessage collection, which is the source of truth here.
- *
- * The public submit endpoint always replies with { success, message }
- * — even when Web3Forms itself fails — so the frontend's success/error
- * UI states never have to handle an unhandled 500. The read/write
- * endpoints below are for the admin dashboard and sit behind requireAuth.
- */
 export class ContactController {
   /** POST /api/contact (public) */
   static async send(
@@ -69,45 +56,34 @@ export class ContactController {
       let responseMessage = "Something went wrong.";
 
       try {
-        logger.info(
-          `[Contact] WEB3FORMS_ACCESS_KEY length: ${env.WEB3FORMS_ACCESS_KEY?.length}`,
-        );
-        logger.info(
-          `[Contact] WEB3FORMS_ACCESS_KEY value: "${env.WEB3FORMS_ACCESS_KEY}"`,
-        );
-
-        const web3formsRes = await fetch(WEB3FORMS_ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            access_key: env.WEB3FORMS_ACCESS_KEY,
-            name,
-            email,
-            message,
-          }),
+        const { error } = await resend.emails.send({
+          from: "contact@rendev.dev", // ganti domain kamu yang udah verify di Resend
+          to: env.CONTACT_EMAIL, // email inbox kamu, taruh di env
+          replyTo: email,
+          subject: `New message from ${name}`,
+          text: `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`,
+          html: `
+            <p><strong>Name:</strong> ${name}</p>
+            <p><strong>Email:</strong> <a href="mailto:${email}">${email}</a></p>
+            <hr />
+            <p>${message.replace(/\n/g, "<br />")}</p>
+          `,
         });
 
-        const data = (await web3formsRes.json()) as {
-          success?: boolean;
-          message?: string;
-        };
-
-        forwardedToWeb3Forms = Boolean(data.success);
-        responseMessage = data.message ?? responseMessage;
+        if (error) {
+          logger.error(`[Contact] Resend error: ${error.message}`);
+          responseMessage = "Could not send the email. Message saved.";
+        } else {
+          forwardedToWeb3Forms = true;
+          responseMessage = "Message sent successfully.";
+        }
       } catch (relayError) {
-        // Web3Forms unreachable / network error — log it, but still
-        // persist the message below and reply with a clean shape
-        // rather than letting this bubble into a raw 500.
         logger.error(
-          `[Contact] Web3Forms relay failed: ${(relayError as Error).message}`,
+          `[Contact] Resend relay failed: ${(relayError as Error).message}`,
         );
-        responseMessage =
-          "Could not reach the message service. Try again shortly.";
+        responseMessage = "Could not reach the email service. Message saved.";
       }
 
-      // Persist regardless of whether the Web3Forms relay succeeded —
-      // this collection is what the admin dashboard reads from, so a
-      // flaky relay should never mean a lost message.
       try {
         await ContactMessageModel.create({
           name: name.trim(),
@@ -130,7 +106,7 @@ export class ContactController {
     }
   }
 
-  /** GET /api/contact (admin only — mounted behind requireAuth) */
+  /** GET /api/contact (admin only) */
   static async list(
     req: Request<unknown, unknown, unknown, ContactMessageListQuery>,
     res: Response<{
@@ -170,7 +146,7 @@ export class ContactController {
     }
   }
 
-  /** PATCH /api/contact/:id/read (admin only) — marks a message as read */
+  /** PATCH /api/contact/:id/read (admin only) */
   static async markRead(
     req: Request<{ id: string }>,
     res: Response<SerializedContactMessage>,
@@ -180,9 +156,7 @@ export class ContactController {
       const { id } = req.params;
       const existing = await ContactMessageModel.findById(id);
 
-      if (!existing) {
-        throw new HttpError(404, "Message not found.");
-      }
+      if (!existing) throw new HttpError(404, "Message not found.");
 
       existing.isRead = true;
       await existing.save();
@@ -203,12 +177,9 @@ export class ContactController {
       const { id } = req.params;
       const existing = await ContactMessageModel.findById(id);
 
-      if (!existing) {
-        throw new HttpError(404, "Message not found.");
-      }
+      if (!existing) throw new HttpError(404, "Message not found.");
 
       await existing.deleteOne();
-
       res.status(204).send();
     } catch (error) {
       next(error);

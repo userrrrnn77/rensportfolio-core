@@ -44,6 +44,8 @@ export const env = {
 
   // --- Web3Forms (contact relay) ------------------------------------------
   WEB3FORMS_ACCESS_KEY: required("WEB3FORMS_ACCESS_KEY"),
+  RESEND_API_KEY: required("RESEND_API_KEY"),
+  CONTACT_EMAIL: required("CONTACT_EMAIL"),
 
   // --- GitHub stats proxy --------------------------------------------------
   GITHUB_TOKEN: required("GITHUB_TOKEN"),
