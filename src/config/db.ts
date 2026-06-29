@@ -5,9 +5,10 @@ import { logger } from "../utils/logger.js";
 const MAX_RETRIES = 5;
 const RETRY_DELAY_MS = 3000;
 const DB_OPTIONS = {
-  serverSelectionTimeoutMS: 10000,
-  maxPoolSize: 20,
-  socketTimeoutMS: 30000,
+  serverSelectionTimeoutMS: 5000,
+  connectTimeoutMS: 5000,
+  socketTimeoutMS: 10000,
+  maxPoolSize: 10,
   heartbeatFrequencyMS: 10000,
 };
 
