@@ -1,5 +1,4 @@
 import type { Request, Response, NextFunction } from "express";
-import { Resend } from "resend";
 import { env } from "../../config/env.js";
 import { logger } from "../../utils/logger.js";
 import { HttpError } from "../../utils/http-error.js";
@@ -11,8 +10,6 @@ import type {
   SerializedContactMessage,
   ContactMessageListQuery,
 } from "../../types/contact.types.js";
-
-const resend = new Resend(env.RESEND_API_KEY);
 
 type ContactRequestBody = {
   name: string;
@@ -52,55 +49,14 @@ export class ContactController {
         throw new HttpError(400, "name, email, and message are required.");
       }
 
-      let forwardedToWeb3Forms = false;
-      let responseMessage = "Something went wrong.";
-
-      try {
-        const { error } = await resend.emails.send({
-          from: "contact@rendev.dev", // ganti domain kamu yang udah verify di Resend
-          to: env.CONTACT_EMAIL, // email inbox kamu, taruh di env
-          replyTo: email,
-          subject: `New message from ${name}`,
-          text: `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`,
-          html: `
-            <p><strong>Name:</strong> ${name}</p>
-            <p><strong>Email:</strong> <a href="mailto:${email}">${email}</a></p>
-            <hr />
-            <p>${message.replace(/\n/g, "<br />")}</p>
-          `,
-        });
-
-        if (error) {
-          logger.error(`[Contact] Resend error: ${error.message}`);
-          responseMessage = "Could not send the email. Message saved.";
-        } else {
-          forwardedToWeb3Forms = true;
-          responseMessage = "Message sent successfully.";
-        }
-      } catch (relayError) {
-        logger.error(
-          `[Contact] Resend relay failed: ${(relayError as Error).message}`,
-        );
-        responseMessage = "Could not reach the email service. Message saved.";
-      }
-
-      try {
-        await ContactMessageModel.create({
-          name: name.trim(),
-          email: email.trim(),
-          message: message.trim(),
-          forwardedToWeb3Forms,
-        });
-      } catch (dbError) {
-        logger.error(
-          `[Contact] Failed to persist message: ${(dbError as Error).message}`,
-        );
-      }
-
-      res.status(200).json({
-        success: forwardedToWeb3Forms,
-        message: responseMessage,
+      await ContactMessageModel.create({
+        name: name.trim(),
+        email: email.trim(),
+        message: message.trim(),
+        forwardedToWeb3Forms: true, // selalu true karena FE yang handle
       });
+
+      res.status(200).json({ success: true, message: "Message saved." });
     } catch (error) {
       next(error);
     }
