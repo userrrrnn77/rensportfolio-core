@@ -21,9 +21,17 @@ export const app = express();
 
 // --- Core middleware -------------------------------------------------------
 
+const ALLOWED_ORIGIN = [
+  env.ALLOWED_ORIGIN,
+  env.ALLOWED_ORIGIN_ADMIN,
+  env.ALLOWED_ORIGIN_CLIENT,
+  env.ALLOWED_ORIGIN_DEV_ADMIN,
+  env.ALLOWED_ORIGIN_DEV_CLIENT,
+];
+
 app.use(
   cors({
-    origin: env.ALLOWED_ORIGIN,
+    origin: ALLOWED_ORIGIN,
     credentials: true, // required so the browser sends/receives the admin_token cookie
   }),
 );

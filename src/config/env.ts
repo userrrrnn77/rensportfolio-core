@@ -1,5 +1,5 @@
 import "dotenv/config";
-import bcrypt from "bcryptjs"
+import bcrypt from "bcryptjs";
 /**
  * Centralized, validated environment access. Throws at startup (not at
  * first use) if anything required is missing — fail fast instead of
@@ -30,6 +30,10 @@ export const env = {
   // Comma-separated list, in case the frontend ever needs >1 allowed origin
   // (e.g. production domain + a preview deployment).
   ALLOWED_ORIGIN: required("ALLOWED_ORIGIN"),
+  ALLOWED_ORIGIN_ADMIN: required("ALLOWED_ORIGIN_ADMIN"),
+  ALLOWED_ORIGIN_CLIENT: required("ALLOWED_ORIGIN_CLIENT"),
+  ALLOWED_ORIGIN_DEV_ADMIN: required("ALLOWED_ORIGIN_DEV_ADMIN"),
+  ALLOWED_ORIGIN_DEV_CLIENT: required("ALLOWED_ORIGIN_DEV_CLIENT"),
 
   // --- Cloudflare R2 (presigned uploads) ----------------------------------
   R2_ACCOUNT_ID: required("R2_ACCOUNT_ID"),
