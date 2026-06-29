@@ -1,25 +1,26 @@
-import serverless from "serverless-http";
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import "dotenv/config";
 import { app } from "../src/app.js";
 import connectDB from "../src/config/db.js";
+import type { Request, Response } from "express";
 
-// serverless-http wraps the Express app once per cold start; the
-// resulting handler is reused across warm invocations.
-const handler = serverless(app);
+let isConnected = false;
 
-/**
- * Vercel serverless function entrypoint. connectDB() is safe to call on
- * every invocation — db.ts caches the connection on the Node global, so
- * only the very first (cold-start) invocation actually opens a new
- * MongoDB connection; everything after reuses it.
- */
-
-export default async function (req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: Request, res: Response) {
+  console.log("RUNNING NEW BUILD 🚀");
   try {
-    await connectDB();
-    return handler(req as never, res as never);
-  } catch (err) {
-    console.error("STARTUP ERROR:", err); // ← akan muncul di Vercel function logs
-    res.status(500).json({ error: (err as Error).message });
+    if (!isConnected) {
+      console.log("⏳ Connecting MongoDB...");
+      await connectDB();
+      isConnected = true;
+      console.log("✅ MongoDB Connected!");
+    }
+    return app(req, res);
+  } catch (error: any) {
+    console.error("🚨 Handler Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: process.env.NODE_ENV === "development" ? error.message : null,
+    });
   }
 }
