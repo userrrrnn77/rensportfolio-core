@@ -1,0 +1,70 @@
+import express, {
+  type Request,
+  type Response,
+  type NextFunction,
+} from "express";
+import cors from "cors";
+import { env } from "./config/env.js";
+import { logger } from "./utils/logger.js";
+import { HttpError } from "./utils/http-error.js";
+
+import commentRoutes from "./routes/comment.routes.js";
+import projectRoutes from "./routes/project.routes.js";
+import uploadRoutes from "./routes/upload.routes.js";
+import contactRoutes from "./routes/contact.routes.js";
+import githubRoutes from "./routes/github.routes.js";
+
+export const app = express();
+
+// --- Core middleware -------------------------------------------------------
+
+app.use(
+  cors({
+    origin: env.ALLOWED_ORIGIN,
+    credentials: true,
+  }),
+);
+app.use(express.json());
+
+// Lightweight request log — pino, not morgan (per the stack constraint).
+app.use((req: Request, _res: Response, next: NextFunction) => {
+  logger.debug(`${req.method} ${req.path}`);
+  next();
+});
+
+// --- Routes -----------------------------------------------------------------
+
+app.get("/api/health", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
+app.use("/api/comments", commentRoutes);
+app.use("/api/projects", projectRoutes);
+app.use("/api/uploads", uploadRoutes);
+app.use("/api/contact", contactRoutes);
+app.use("/api/github", githubRoutes);
+
+// --- 404 fallback -------------------------------------------------------
+
+app.use((req: Request, res: Response) => {
+  res
+    .status(404)
+    .json({ message: `Route not found: ${req.method} ${req.path}` });
+});
+
+// --- Centralized error handler ----------------------------------------------
+// Controllers throw HttpError for expected failures (validation, not
+// found, forbidden, conflict) and call next(error) — this is the single
+// place that turns those into the right status code. Anything that
+// isn't an HttpError is treated as unexpected and logged at error level
+// with a generic 500 returned (never leak internals to the client).
+app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
+  if (error instanceof HttpError) {
+    res.status(error.status).json({ message: error.message });
+    return;
+  }
+
+  const message = error instanceof Error ? error.message : "Unknown error";
+  logger.error(`[Unhandled] ${req.method} ${req.path} — ${message}`);
+  res.status(500).json({ message: "Internal server error." });
+});
