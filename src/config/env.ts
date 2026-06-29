@@ -54,7 +54,7 @@ export const env = {
   ADMIN_PHONE: required("ADMIN_PHONE"),
   // bcrypt hash, NOT a plaintext password. Generate with:
   //   node -e "console.log(require('bcryptjs').hashSync('your-password', 10))"
-  ADMIN_PASSWORD_HASH: bcrypt.hashSync(required("ADMIN_PASSWORD"), 10),
+  ADMIN_PASSWORD: bcrypt.hashSync(required("ADMIN_PASSWORD"), 10),
   JWT_SECRET: required("JWT_SECRET"),
   JWT_EXPIRES_IN: optional("JWT_EXPIRES_IN", "7d"),
 } as const;

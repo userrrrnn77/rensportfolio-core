@@ -54,7 +54,7 @@ export class AuthController {
       const phoneMatches = phone.trim() === env.ADMIN_PHONE;
       const passwordMatches = await bcrypt.compare(
         password,
-        env.ADMIN_PASSWORD_HASH,
+        env.ADMIN_PASSWORD,
       );
 
       if (!phoneMatches || !passwordMatches) {
