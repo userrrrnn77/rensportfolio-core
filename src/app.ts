@@ -4,6 +4,7 @@ import express, {
   type NextFunction,
 } from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import { env } from "./config/env.js";
 import { logger } from "./utils/logger.js";
 import { HttpError } from "./utils/http-error.js";
@@ -13,6 +14,8 @@ import projectRoutes from "./routes/project.routes.js";
 import uploadRoutes from "./routes/upload.routes.js";
 import contactRoutes from "./routes/contact.routes.js";
 import githubRoutes from "./routes/github.routes.js";
+import authRoutes from "./routes/auth.routes.js";
+import analyticsRoutes from "./routes/analytics.routes.js";
 
 export const app = express();
 
@@ -21,10 +24,11 @@ export const app = express();
 app.use(
   cors({
     origin: env.ALLOWED_ORIGIN,
-    credentials: true,
+    credentials: true, // required so the browser sends/receives the admin_token cookie
   }),
 );
 app.use(express.json());
+app.use(cookieParser());
 
 // Lightweight request log — pino, not morgan (per the stack constraint).
 app.use((req: Request, _res: Response, next: NextFunction) => {
@@ -38,11 +42,13 @@ app.get("/api/health", (_req, res) => {
   res.status(200).json({ status: "ok" });
 });
 
+app.use("/api/auth", authRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/github", githubRoutes);
+app.use("/api/analytics", analyticsRoutes);
 
 // --- 404 fallback -------------------------------------------------------
 

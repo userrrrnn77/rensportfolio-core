@@ -1,5 +1,5 @@
 import "dotenv/config";
-
+import bcrypt from "bcryptjs"
 /**
  * Centralized, validated environment access. Throws at startup (not at
  * first use) if anything required is missing — fail fast instead of
@@ -44,6 +44,15 @@ export const env = {
   // --- GitHub stats proxy --------------------------------------------------
   GITHUB_TOKEN: required("GITHUB_TOKEN"),
   GITHUB_USERNAME: optional("GITHUB_USERNAME", "userrrrnn77"),
+
+  // --- Admin auth (single admin, credentials live only in .env — no User
+  // collection in the DB) -----------------------------------------------
+  ADMIN_PHONE: required("ADMIN_PHONE"),
+  // bcrypt hash, NOT a plaintext password. Generate with:
+  //   node -e "console.log(require('bcryptjs').hashSync('your-password', 10))"
+  ADMIN_PASSWORD_HASH: bcrypt.hashSync(required("ADMIN_PASSWORD"), 10),
+  JWT_SECRET: required("JWT_SECRET"),
+  JWT_EXPIRES_IN: optional("JWT_EXPIRES_IN", "7d"),
 } as const;
 
 export const isProduction = env.NODE_ENV === "production";

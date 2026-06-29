@@ -9,7 +9,7 @@
     "node": "20.x"
   },
   "scripts": {
-    "dev": "bun --watch server.ts",
+    "dev": "bun --watch --env-file=.env server.ts",
     "dev:node": "tsx watch server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
@@ -18,9 +18,12 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.700.0",
     "@aws-sdk/s3-request-presigner": "^3.700.0",
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.1",
+    "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.8.3",
     "node-cache": "^5.1.2",
     "pino": "^9.5.0",
@@ -28,8 +31,11 @@
     "serverless-http": "^3.2.0"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cookie-parser": "^1.4.7",
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^26.0.1",
     "@vercel/node": "^3.2.24",
     "tsx": "^4.19.2",
