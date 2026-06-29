@@ -13,6 +13,7 @@ type LoginRequestBody = {
 type AuthResponseBody = {
   success: boolean;
   message: string;
+  token?: string;
 };
 
 export type AdminJwtPayload = {
@@ -76,7 +77,9 @@ export class AuthController {
       });
 
       logger.info("[Auth] Admin logged in.");
-      res.status(200).json({ success: true, message: "Logged in." });
+      res
+        .status(200)
+        .json({ success: true, message: "Logged in.", token: token });
     } catch (error) {
       next(error);
     }

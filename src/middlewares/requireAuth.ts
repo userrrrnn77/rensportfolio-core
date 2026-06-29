@@ -21,7 +21,10 @@ export function requireAuth(
   next: NextFunction,
 ): void {
   try {
-    const token = req.cookies?.[AUTH_COOKIE_NAME];
+    const authHeader = req.headers.authorization;
+    const token = authHeader?.startsWith("Bearer ")
+      ? authHeader.slice(7)
+      : req.cookies[AUTH_COOKIE_NAME];
 
     if (!token) {
       throw new HttpError(401, "Not authenticated.");
