@@ -69,6 +69,13 @@ export class ContactController {
       let responseMessage = "Something went wrong.";
 
       try {
+        logger.info(
+          `[Contact] WEB3FORMS_ACCESS_KEY length: ${env.WEB3FORMS_ACCESS_KEY?.length}`,
+        );
+        logger.info(
+          `[Contact] WEB3FORMS_ACCESS_KEY value: "${env.WEB3FORMS_ACCESS_KEY}"`,
+        );
+
         const web3formsRes = await fetch(WEB3FORMS_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
