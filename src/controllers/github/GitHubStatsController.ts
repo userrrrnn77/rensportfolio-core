@@ -12,8 +12,8 @@ type GitHubStatsResponse = {
   error?: true;
 };
 
-const CACHE_KEY = "github-stats";
-const CACHE_TTL_SECONDS = 5 * 60; // 5 minutes — instance-local, no Redis needed
+export const CACHE_KEY = "github-stats";
+export const CACHE_TTL_SECONDS = 5 * 60; // 5 minutes — instance-local, no Redis needed
 
 // In-memory, per serverless-instance cache. Good enough here: worst case
 // is a handful of cold instances each doing one fetch, far better than
