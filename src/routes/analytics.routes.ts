@@ -5,6 +5,6 @@ import { requireAuth } from "../middlewares/requireAuth.js";
 const router = Router();
 
 router.post("/hit", AnalyticsController.trackHit);
-router.get("/stats", requireAuth, AnalyticsController.getStats);
+router.get("/stats", AnalyticsController.getStats);
 
 export default router;
