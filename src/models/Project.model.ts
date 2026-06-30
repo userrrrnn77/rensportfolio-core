@@ -11,6 +11,8 @@ export interface ProjectDocument extends Document {
   slug: string;
   category: ProjectCategory;
   private: boolean;
+  /** Surfaced on the homepage as featured/pinned. Multiple projects can be pinned at once. */
+  pins: boolean;
   card: {
     title: string;
     coverCard: string;
@@ -52,6 +54,11 @@ const projectSchema = new Schema<ProjectDocument>(
       required: true,
     },
     private: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
+    pins: {
       type: Boolean,
       required: true,
       default: false,

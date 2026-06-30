@@ -17,6 +17,7 @@ function serialize(doc: ProjectDocument): SerializedProject {
     slug: doc.slug,
     category: doc.category,
     private: doc.private,
+    pins: doc.pins,
     card: {
       title: doc.card.title,
       coverCard: doc.card.coverCard,
@@ -74,6 +75,8 @@ export class ProjectWriteController {
         );
       }
 
+      // pins defaults to false at the schema level if omitted — no
+      // special-casing needed here, Mongoose handles it.
       const created = await ProjectModel.create({
         ...body,
         slug: normalizedSlug,
@@ -132,6 +135,9 @@ export class ProjectWriteController {
       if (updates.category) existing.category = updates.category;
       if (typeof updates.private === "boolean")
         existing.private = updates.private;
+      // Multiple projects are allowed to be pinned at once — this is a
+      // plain flag toggle, no "unpin the others" side effect.
+      if (typeof updates.pins === "boolean") existing.pins = updates.pins;
       if (updates.card) {
         existing.card = { ...existing.card, ...updates.card };
       }

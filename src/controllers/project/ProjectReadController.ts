@@ -13,6 +13,7 @@ function serialize(doc: ProjectDocument): SerializedProject {
     slug: doc.slug,
     category: doc.category,
     private: doc.private,
+    pins: doc.pins,
     card: {
       title: doc.card.title,
       coverCard: doc.card.coverCard,

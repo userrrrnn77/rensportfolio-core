@@ -1,20 +1,16 @@
 export type ProjectCategory = "web" | "mobile";
 
-type ProjectLinkPayload = {
+type SerializedProjectLink = {
   icon: string;
   href: string | null;
 };
 
-/**
- * Serialized shape returned to the frontend — same fields as the
- * frontend's `Project` type, plus a serialized `id` (mirrors the
- * `id`-not-`_id` pattern used for comments, per project convention).
- */
 export type SerializedProject = {
   id: string;
   slug: string;
   category: ProjectCategory;
   private: boolean;
+  pins: boolean;
   card: {
     title: string;
     coverCard: string;
@@ -24,16 +20,17 @@ export type SerializedProject = {
     title: string;
     images: string[];
     description: string;
-    demo: ProjectLinkPayload | null;
-    repo: ProjectLinkPayload | null;
+    demo: SerializedProjectLink | null;
+    repo: SerializedProjectLink | null;
   };
 };
 
-/** Body for POST /api/projects — same shape as Project, minus timestamps. */
 export type CreateProjectBody = {
   slug: string;
   category: ProjectCategory;
-  private: boolean;
+  private?: boolean;
+  /** Optional on create — defaults to false at the schema level. */
+  pins?: boolean;
   card: {
     title: string;
     coverCard: string;
@@ -43,10 +40,16 @@ export type CreateProjectBody = {
     title: string;
     images: string[];
     description: string;
-    demo: ProjectLinkPayload | null;
-    repo: ProjectLinkPayload | null;
+    demo?: SerializedProjectLink | null;
+    repo?: SerializedProjectLink | null;
   };
 };
 
-/** Body for PATCH /api/projects/:slug — any subset of CreateProjectBody. */
-export type UpdateProjectBody = Partial<CreateProjectBody>;
+export type UpdateProjectBody = Partial<{
+  slug: string;
+  category: ProjectCategory;
+  private: boolean;
+  pins: boolean;
+  card: Partial<CreateProjectBody["card"]>;
+  details: Partial<CreateProjectBody["details"]>;
+}>;
