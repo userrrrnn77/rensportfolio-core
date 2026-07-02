@@ -33,6 +33,10 @@ function serialize(doc: ProjectDocument): SerializedProject {
       repo: doc.details.repo
         ? { icon: doc.details.repo.icon, href: doc.details.repo.href }
         : null,
+      techStack: doc.details.techStack.map((t) => ({
+        name: t.name,
+        icon: t.icon,
+      })),
     },
   };
 }

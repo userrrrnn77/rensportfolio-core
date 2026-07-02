@@ -5,6 +5,11 @@ type SerializedProjectLink = {
   href: string | null;
 };
 
+export type TechStackItem = {
+  name: string;
+  icon: string;
+};
+
 export type SerializedProject = {
   id: string;
   slug: string;
@@ -22,6 +27,7 @@ export type SerializedProject = {
     description: string;
     demo: SerializedProjectLink | null;
     repo: SerializedProjectLink | null;
+    techStack: TechStackItem[];
   };
 };
 
@@ -42,6 +48,7 @@ export type CreateProjectBody = {
     description: string;
     demo?: SerializedProjectLink | null;
     repo?: SerializedProjectLink | null;
+    techStack?: TechStackItem[];
   };
 };
 

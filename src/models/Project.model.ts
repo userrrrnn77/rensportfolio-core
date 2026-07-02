@@ -7,11 +7,15 @@ type ProjectLink = {
   href: string | null;
 };
 
+type TechStackItem = {
+  name: string;
+  icon: string; // nama komponen react-icons, cth: "SiReact", "SiNodedotjs"
+};
+
 export interface ProjectDocument extends Document {
   slug: string;
   category: ProjectCategory;
   private: boolean;
-  /** Surfaced on the homepage as featured/pinned. Multiple projects can be pinned at once. */
   pins: boolean;
   card: {
     title: string;
@@ -24,6 +28,7 @@ export interface ProjectDocument extends Document {
     description: string;
     demo: ProjectLink | null;
     repo: ProjectLink | null;
+    techStack: TechStackItem[];
   };
   createdAt: Date;
   updatedAt: Date;
@@ -36,7 +41,15 @@ const projectLinkSchema = new Schema<ProjectLink>(
     icon: { type: String, required: true },
     href: { type: String, default: null },
   },
-  { _id: false }, // sub-document, doesn't need its own _id
+  { _id: false },
+);
+
+const techStackSchema = new Schema<TechStackItem>(
+  {
+    name: { type: String, required: true, trim: true },
+    icon: { type: String, required: true, trim: true },
+  },
+  { _id: false },
 );
 
 const projectSchema = new Schema<ProjectDocument>(
@@ -81,6 +94,10 @@ const projectSchema = new Schema<ProjectDocument>(
       description: { type: String, required: true },
       demo: { type: projectLinkSchema, default: null },
       repo: { type: projectLinkSchema, default: null },
+      techStack: {
+        type: [techStackSchema],
+        default: [],
+      },
     },
   },
   {
