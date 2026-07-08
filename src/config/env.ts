@@ -39,6 +39,8 @@ export const env = {
     "ALLOWED_ORIGIN_CUSTOM_DOMAIN_WWW",
   ),
 
+  // ayo bre anjir
+
   // --- Cloudflare R2 (presigned uploads) ----------------------------------
   R2_ACCOUNT_ID: required("R2_ACCOUNT_ID"),
   R2_ACCESS_KEY_ID: required("R2_ACCESS_KEY_ID"),
