@@ -28,6 +28,7 @@ const ALLOWED_ORIGIN = [
   env.ALLOWED_ORIGIN_DEV_ADMIN,
   env.ALLOWED_ORIGIN_DEV_CLIENT,
   env.ALLOWED_ORIGIN_CUSTOM_DOMAIN,
+  env.ALLOWED_ORIGIN_CUSTOM_DOMAIN_WWW,
 ].map((url) => url.trim().replace(/\/$/, ""));
 
 app.use(

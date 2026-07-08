@@ -35,6 +35,9 @@ export const env = {
   ALLOWED_ORIGIN_DEV_ADMIN: required("ALLOWED_ORIGIN_DEV_ADMIN"),
   ALLOWED_ORIGIN_DEV_CLIENT: required("ALLOWED_ORIGIN_DEV_CLIENT"),
   ALLOWED_ORIGIN_CUSTOM_DOMAIN: required("ALLOWED_ORIGIN_CUSTOM_DOMAIN"),
+  ALLOWED_ORIGIN_CUSTOM_DOMAIN_WWW: required(
+    "ALLOWED_ORIGIN_CUSTOM_DOMAIN_WWW",
+  ),
 
   // --- Cloudflare R2 (presigned uploads) ----------------------------------
   R2_ACCOUNT_ID: required("R2_ACCOUNT_ID"),
