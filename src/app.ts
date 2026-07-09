@@ -21,7 +21,7 @@ export const app = express();
 
 // --- Core middleware -------------------------------------------------------
 
-const ALLOWED_ORIGIN = [
+const ALLOWED_ORIGIN_VAR = [
   env.ALLOWED_ORIGIN,
   env.ALLOWED_ORIGIN_ADMIN,
   env.ALLOWED_ORIGIN_CLIENT,
@@ -33,10 +33,25 @@ const ALLOWED_ORIGIN = [
 
 app.use(
   cors({
-    origin: ALLOWED_ORIGIN,
-    credentials: true, // required so the browser sends/receives the admin_token cookie
+    origin: function (origin, callback) {
+      // 1. Kalau request gak punya origin (kayak dari Postman, sitemap crawler, atau server-to-server)
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      // 2. Cek apakah origin request masuk ada di dalam array steril kita
+      if (ALLOWED_ORIGIN_VAR.indexOf(origin) !== -1) {
+        // Berikan izin penuh secara dinamis khusus untuk origin yang meminta saat itu juga
+        return callback(null, true);
+      } else {
+        return callback(new Error("Blocked by CORS kasta tertinggi, Bre!"));
+      }
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
   }),
 );
+
 app.use(express.json());
 app.use(cookieParser());
 

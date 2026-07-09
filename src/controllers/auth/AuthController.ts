@@ -70,9 +70,9 @@ export class AuthController {
 
       res.cookie(AUTH_COOKIE_NAME, token, {
         httpOnly: true,
-        secure: isProduction, // HTTPS-only in production
-        sameSite: isProduction ? "none" : "lax", // "none" needed cross-site (dashboard on a different domain) in prod
-        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days, keep in sync with JWT_EXPIRES_IN default
+        secure: isProduction,
+        sameSite: "none",
+        maxAge: 7 * 24 * 60 * 60 * 1000,
         path: "/",
       });
 
@@ -95,7 +95,7 @@ export class AuthController {
       res.clearCookie(AUTH_COOKIE_NAME, {
         httpOnly: true,
         secure: isProduction,
-        sameSite: isProduction ? "none" : "lax",
+        sameSite: "none",
         path: "/",
       });
       res.status(200).json({ success: true, message: "Logged out." });
