@@ -52,7 +52,13 @@ app.use(
   }),
 );
 
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
+
 app.use(express.json());
+
 app.use(cookieParser());
 
 // Lightweight request log — pino, not morgan (per the stack constraint).
