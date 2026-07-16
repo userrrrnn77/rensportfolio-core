@@ -12,6 +12,8 @@ function serialize(doc: CommentDocument): SerializedComment {
     name: doc.name,
     message: doc.message,
     imageUrl: doc.imageUrl,
+    parentId: doc.parentId ? doc.parentId.toString() : null,
+    isAdminReply: doc.isAdminReply,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt ? doc.updatedAt.toISOString() : null,
   };
