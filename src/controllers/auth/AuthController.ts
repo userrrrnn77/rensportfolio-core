@@ -117,7 +117,7 @@ export class AuthController {
       res.cookie(AUTH_COOKIE_NAME, token, {
         httpOnly: true,
         secure: isProduction,
-        sameSite: "none",
+        sameSite: isProduction ? "none" : "lax",
         maxAge: 7 * 24 * 60 * 60 * 1000,
         path: "/",
       });
@@ -140,7 +140,7 @@ export class AuthController {
       res.clearCookie(AUTH_COOKIE_NAME, {
         httpOnly: true,
         secure: isProduction,
-        sameSite: "none",
+        sameSite: isProduction ? "none" : "lax",
         path: "/",
       });
       res.status(200).json({ success: true, message: "Logged out." });
