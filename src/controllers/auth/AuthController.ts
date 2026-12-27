@@ -13,7 +13,6 @@ type LoginRequestBody = {
 type AuthResponseBody = {
   success: boolean;
   message: string;
-  token?: string;
 };
 
 export type AdminJwtPayload = {
@@ -23,6 +22,40 @@ export type AdminJwtPayload = {
 
 export const AUTH_COOKIE_NAME = "admin_token";
 
+// --- Failed-login rate limit -------------------------------------------
+// In-memory, per IP + phone: 5 failed attempts inside 15 minutes locks
+// further attempts until the window passes. NOTE: this state lives in
+// the process, so on serverless (Vercel) each instance counts
+// separately and cold starts reset it — it slows guessing down, it is
+// not a hard guarantee. Move to a shared store if that ever matters.
+const MAX_FAILED_ATTEMPTS = 5;
+const FAILED_WINDOW_MS = 15 * 60 * 1000;
+const failedAttempts = new Map<string, { count: number; windowStart: number }>();
+
+function failedKey(req: Request, phone: string): string {
+  return `${req.ip ?? "unknown"}:${phone.trim()}`;
+}
+
+function isRateLimited(key: string): boolean {
+  const entry = failedAttempts.get(key);
+  if (!entry) return false;
+  if (Date.now() - entry.windowStart > FAILED_WINDOW_MS) {
+    failedAttempts.delete(key);
+    return false;
+  }
+  return entry.count >= MAX_FAILED_ATTEMPTS;
+}
+
+function recordFailedAttempt(key: string): void {
+  const now = Date.now();
+  const entry = failedAttempts.get(key);
+  if (!entry || now - entry.windowStart > FAILED_WINDOW_MS) {
+    failedAttempts.set(key, { count: 1, windowStart: now });
+  } else {
+    entry.count += 1;
+  }
+}
+
 /**
  * Single-admin auth. There is no User collection — the one and only
  * admin's identity (phone) and credential (bcrypt hash of the password)
@@ -31,7 +64,7 @@ export const AUTH_COOKIE_NAME = "admin_token";
  *
  * On successful login, a JWT is issued and set as an httpOnly cookie
  * (not returned in the JSON body, and never meant to be stored in
- * localStorage) — this keeps the token out of reach of XSS / page JS,
+ * browser storage) — this keeps the token out of reach of XSS / page JS,
  * unlike a token the frontend would have to store itself.
  */
 export class AuthController {
@@ -48,6 +81,15 @@ export class AuthController {
         throw new HttpError(400, "phone and password are required.");
       }
 
+      const key = failedKey(req, phone);
+      if (isRateLimited(key)) {
+        logger.warn("[Auth] Login rate limit hit.");
+        throw new HttpError(
+          429,
+          "Too many failed login attempts. Try again later.",
+        );
+      }
+
       // Constant-shape comparison: always run bcrypt.compare even if the
       // phone doesn't match, so a wrong-phone request and a
       // wrong-password request take roughly the same amount of time.
@@ -59,9 +101,13 @@ export class AuthController {
       );
 
       if (!phoneMatches || !passwordMatches) {
-        logger.warn(`[Auth] Failed login attempt for phone: ${phone}`);
+        recordFailedAttempt(key);
+        // Never log the full phone number.
+        logger.warn("[Auth] Failed login attempt.");
         throw new HttpError(401, "Invalid phone number or password.");
       }
+
+      failedAttempts.delete(key);
 
       const payload: AdminJwtPayload = { sub: "admin", phone: env.ADMIN_PHONE };
       const token = jwt.sign(payload, env.JWT_SECRET, {
@@ -77,9 +123,8 @@ export class AuthController {
       });
 
       logger.info("[Auth] Admin logged in.");
-      res
-        .status(200)
-        .json({ success: true, message: "Logged in.", token: token });
+      // Token travels only in the httpOnly cookie above — never in JSON.
+      res.status(200).json({ success: true, message: "Logged in." });
     } catch (error) {
       next(error);
     }

@@ -5,7 +5,13 @@ import { requireAuth } from "../middlewares/requireAuth.js";
 
 const router = Router();
 
-// Public — the portfolio site reads project data.
+// Admin-only reads — the dashboard needs internal (private) projects too.
+// Registered BEFORE "/:slug" so "admin" is never captured as a slug.
+router.get("/admin", requireAuth, ProjectReadController.adminList);
+router.get("/admin/:slug", requireAuth, ProjectReadController.adminGetBySlug);
+
+// Public — the portfolio site reads project data. Only public projects
+// are returned; internal projects are invisible here.
 router.get("/", ProjectReadController.list);
 router.get("/:slug", ProjectReadController.getBySlug);
 
