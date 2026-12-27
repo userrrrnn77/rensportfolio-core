@@ -6,7 +6,7 @@
   "type": "module",
   "private": true,
   "engines": {
-    "node": "20.x"
+    "node": "26.x"
   },
   "scripts": {
     "dev": "bun --watch --env-file=.env server.ts",
