@@ -32,7 +32,7 @@ const MAX_FAILED_ATTEMPTS = 5;
 const FAILED_WINDOW_MS = 15 * 60 * 1000;
 const failedAttempts = new Map<string, { count: number; windowStart: number }>();
 
-function failedKey(req: Request, phone: string): string {
+function failedKey(req: Pick<Request, "ip">, phone: string): string {
   return `${req.ip ?? "unknown"}:${phone.trim()}`;
 }
 
