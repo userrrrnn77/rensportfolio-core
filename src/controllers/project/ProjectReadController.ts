@@ -14,15 +14,23 @@ function serialize(doc: ProjectDocument): SerializedProject {
     category: doc.category,
     private: doc.private,
     pins: doc.pins,
+    engagement: doc.engagement,
+    // Pre-P2 documents may not have these in Mongo yet.
+    status: doc.status ?? "live",
+    problem: doc.problem,
+    order: doc.order ?? 0,
     card: {
       title: doc.card.title,
       coverCard: doc.card.coverCard,
       shortDesc: doc.card.shortDesc,
+      shortDescEn: doc.card.shortDescEn,
     },
     details: {
       title: doc.details.title,
+      titleEn: doc.details.titleEn,
       images: doc.details.images,
       description: doc.details.description,
+      descriptionEn: doc.details.descriptionEn,
       demo: doc.details.demo
         ? { icon: doc.details.demo.icon, href: doc.details.demo.href }
         : null,
@@ -73,7 +81,7 @@ export class ProjectReadController {
       const filter = category
         ? { category, private: false }
         : { private: false };
-      const projects = await ProjectModel.find(filter).sort({ createdAt: -1 });
+      const projects = await ProjectModel.find(filter).sort({ order: 1, createdAt: -1 });
 
       res.status(200).json(projects.map(serialize));
     } catch (error) {
@@ -114,7 +122,7 @@ export class ProjectReadController {
       const category = parseCategory(req.query.category);
 
       const filter = category ? { category } : {};
-      const projects = await ProjectModel.find(filter).sort({ createdAt: -1 });
+      const projects = await ProjectModel.find(filter).sort({ order: 1, createdAt: -1 });
 
       res.status(200).json(projects.map(serialize));
     } catch (error) {

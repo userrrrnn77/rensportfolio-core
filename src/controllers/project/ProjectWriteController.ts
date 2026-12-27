@@ -2,6 +2,8 @@ import type { Request, Response, NextFunction } from "express";
 import {
   ProjectModel,
   MAX_IMAGES,
+  PROJECT_ENGAGEMENTS,
+  PROJECT_STATUSES,
   type ProjectDocument,
 } from "../../models/Project.model.js";
 import { HttpError } from "../../utils/http-error.js";
@@ -18,15 +20,23 @@ function serialize(doc: ProjectDocument): SerializedProject {
     category: doc.category,
     private: doc.private,
     pins: doc.pins,
+    engagement: doc.engagement,
+    // Pre-P2 documents may not have these in Mongo yet.
+    status: doc.status ?? "live",
+    problem: doc.problem,
+    order: doc.order ?? 0,
     card: {
       title: doc.card.title,
       coverCard: doc.card.coverCard,
       shortDesc: doc.card.shortDesc,
+      shortDescEn: doc.card.shortDescEn,
     },
     details: {
       title: doc.details.title,
+      titleEn: doc.details.titleEn,
       images: doc.details.images,
       description: doc.details.description,
+      descriptionEn: doc.details.descriptionEn,
       demo: doc.details.demo
         ? { icon: doc.details.demo.icon, href: doc.details.demo.href }
         : null,
@@ -39,6 +49,32 @@ function serialize(doc: ProjectDocument): SerializedProject {
       })),
     },
   };
+}
+
+function assertValidEngagement(engagement: unknown): void {
+  if (
+    engagement !== undefined &&
+    !PROJECT_ENGAGEMENTS.includes(
+      engagement as (typeof PROJECT_ENGAGEMENTS)[number],
+    )
+  ) {
+    throw new HttpError(
+      400,
+      `engagement must be one of: ${PROJECT_ENGAGEMENTS.join(", ")}.`,
+    );
+  }
+}
+
+function assertValidStatus(status: unknown): void {
+  if (
+    status !== undefined &&
+    !PROJECT_STATUSES.includes(status as (typeof PROJECT_STATUSES)[number])
+  ) {
+    throw new HttpError(
+      400,
+      `status must be one of: ${PROJECT_STATUSES.join(", ")}.`,
+    );
+  }
 }
 
 /**
@@ -63,6 +99,8 @@ export class ProjectWriteController {
       if (!body.slug?.trim()) {
         throw new HttpError(400, "slug is required.");
       }
+      assertValidEngagement(body.engagement);
+      assertValidStatus(body.status);
       if (body.details?.images && body.details.images.length > MAX_IMAGES) {
         throw new HttpError(
           400,
@@ -80,10 +118,18 @@ export class ProjectWriteController {
       }
 
       // pins defaults to false at the schema level if omitted — no
-      // special-casing needed here, Mongoose handles it.
+      // special-casing needed here, Mongoose handles it. The P2 fields
+      // are pulled out of the spread and only set when actually sent,
+      // so omitted ones fall through to the schema defaults (status
+      // "live", order 0) instead of being written as undefined.
+      const { engagement, status, problem, order, ...rest } = body;
       const created = await ProjectModel.create({
-        ...body,
+        ...rest,
         slug: normalizedSlug,
+        ...(engagement !== undefined ? { engagement } : {}),
+        ...(status !== undefined ? { status } : {}),
+        ...(problem !== undefined ? { problem } : {}),
+        ...(order !== undefined ? { order } : {}),
       });
 
       res.status(201).json(serialize(created));
@@ -102,6 +148,8 @@ export class ProjectWriteController {
       const { slug } = req.params;
       const updates = req.body;
 
+      assertValidEngagement(updates.engagement);
+      assertValidStatus(updates.status);
       if (
         updates.details?.images &&
         updates.details.images.length > MAX_IMAGES
@@ -142,6 +190,11 @@ export class ProjectWriteController {
       // Multiple projects are allowed to be pinned at once — this is a
       // plain flag toggle, no "unpin the others" side effect.
       if (typeof updates.pins === "boolean") existing.pins = updates.pins;
+      if (updates.engagement !== undefined)
+        existing.engagement = updates.engagement;
+      if (updates.status !== undefined) existing.status = updates.status;
+      if (updates.problem !== undefined) existing.problem = updates.problem;
+      if (updates.order !== undefined) existing.order = updates.order;
       if (updates.card) {
         existing.card = { ...existing.card, ...updates.card };
       }
